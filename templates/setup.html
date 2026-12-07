@@ -1,0 +1,28 @@
+<div class="setup">
+    <h1>User Setup</h1>
+    <p>Automatic location uses ipapi.co to estimate your location from your IP address. You can enter coordinates manually for greater accuracy.</p>
+    <form id="setup">
+        <label>
+            Name:
+            <input type="text" name="name" required>
+        </label>
+        <label>
+            Username:
+            <input type="text" name="username" required>
+        </label>
+        <label>
+            Latitude (leave both blank or enter 0 for both to detect location):
+            <input type="number" name="latitude" step="any" min="-90" max="90">
+        </label>
+        <label>
+            Longitude (leave both blank or enter 0 for both to detect location):
+            <input type="number" name="longitude" step="any" min="-180" max="180">
+        </label>
+        <label>
+            Field-Of-View Radius (in degrees):
+            <input type="number" name="fovRadius" required>
+        </label>
+        <p id="setup-error" role="alert"></p>
+        <button type="submit">Save</button>
+    </form>
+</div>

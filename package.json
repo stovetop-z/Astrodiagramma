@@ -1,0 +1,27 @@
+{
+  "name": "astrodiagramma",
+  "version": "1.0.0",
+  "description": "Astrodiagramma is a Lua astronomy project with coordinate and unit calculations, an interactive command-line prototype, and utilities for downloading Gaia DR3 data and importing it into JSON.",
+  "main": "electron.cjs",
+  "scripts": {
+    "start": "electron .",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/stovetop-z/Astrodiagramma.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/stovetop-z/Astrodiagramma/issues"
+  },
+  "homepage": "https://github.com/stovetop-z/Astrodiagramma#readme",
+  "devDependencies": {
+    "electron": "^45.6.1"
+  },
+  "dependencies": {
+    "suncalc": "^2.1.4"
+  }
+}

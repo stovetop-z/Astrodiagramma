@@ -1,107 +1,51 @@
 # Astrodiagramma
 
-Astrodiagramma is a Lua astronomy project with coordinate and unit calculations, an interactive command-line prototype, and utilities for downloading Gaia DR3 data and importing it into SQLite.
+Astrodiagramma is an astronomy desktop prototype built with Electron, HTML, CSS, and JavaScript. It stores an observer's location and field of view, loads a celestial-object catalog, and requests weather forecasts for the observer's coordinates.
 
-## Requirements
+The application is a work in progress. The sky canvas currently draws a placeholder background and star; catalog-based sky rendering and the settings and weather interfaces are not yet complete.
 
-- Lua 5.5 (the current development setup)
-- LuaRocks
-- `curl` and `sqlite3` command-line tools for the Gaia data utilities
-- The Lua modules `dkjson`, `luasocket`, and `lsqlite3`
+## Getting started
 
-Install the Lua modules with:
+Install Node.js and npm, then run the following from the project directory:
 
 ```sh
-luarocks install dkjson
-luarocks install luasocket
-luarocks install lsqlite3
+npm install
+npm start
 ```
 
-On Apple Silicon Macs using Homebrew SQLite, build `lsqlite3` against Homebrew's library if it loads with a missing SQLite symbol:
+The app is intended to run on macOS and Linux. It opens a desktop window; a separate web server is not required. Quit and restart the app after changing `electron.cjs` or `preload.cjs`.
+
+On first launch, enter a name, username, field-of-view radius, and latitude and longitude. Leave both coordinate fields blank, or enter zero for both, to estimate your location using [ipapi.co](https://ipapi.co/). This sends your public IP address to the service and may produce an imprecise location. You can enter coordinates manually instead.
+
+## Settings and weather
+
+During development, the app reads and writes `resources/configs/user_state.json`. To show the setup form again, set `exists` to `false` in that file and reload the app. This file may contain your name and location; review it before sharing or committing it.
+
+When the main view opens, the app requests a forecast from the [National Weather Service API](https://www.weather.gov/documentation/services-web-api) using the saved coordinates. It stores the response in `resources/database/weather_forecast.json` and caches it in the exported `weather` object in `scripts/weather.js`. Requests require an internet connection and NWS forecast coverage, which is primarily in the United States and its territories. Weather errors are logged without preventing the main view from opening; the saved forecast is not currently loaded as an offline fallback.
+
+In a packaged app, settings and forecast files are stored in Electron's user-data directory rather than the project directory. Packaging and distribution are not yet configured in this repository.
+
+## Build a celestial catalog
+
+`dpy.py` uses Python 3.10 or newer and the standard library to combine OpenNGC and HYG data into a magnitude-filtered catalog. By default it downloads the source CSVs. For example, to generate the JSON file used by the app:
 
 ```sh
-luarocks install lsqlite3 SQLITE_DIR=/opt/homebrew/opt/sqlite
+python3 dpy.py --max-mag 12 --out resources/database/sky_mag12.json
 ```
 
-## Run the application
-
-To run the Limekit interface with the local Limer installation:
-
-```sh
-lua run.lua
-```
-
-The launcher expects Limer at `Limer/` in the project root and starts the
-Limekit project from `scripts/main.lua`.
-
-Limekit's bundled runtime uses Lua 5.4, independently of the `lua` command
-used to start the launcher. Install the modules for Lua 5.4 as well; native
-modules compiled for Lua 5.5 cannot be loaded into the Lua 5.4 runtime. On
-Homebrew, for example:
-
-```sh
-brew install lua@5.4
-luarocks --lua-version=5.4 --lua-dir=/opt/homebrew/opt/lua@5.4 --tree=.luarocks install dkjson
-luarocks --lua-version=5.4 --lua-dir=/opt/homebrew/opt/lua@5.4 --tree=.luarocks install luasocket
-luarocks --lua-version=5.4 --lua-dir=/opt/homebrew/opt/lua@5.4 --tree=.luarocks install lsqlite3 SQLITE_DIR=/opt/homebrew/opt/sqlite
-```
-
-From the project root:
-
-```sh
-lua astrodiagramma/app.lua
-```
-
-The current application is an interactive prototype. It loads settings from `astrodiagramma/configs/`, prompts for initial user and location settings when `exists` is false, and accepts `q` to quit. Automatic location lookup uses LuaSocket and an IP geolocation service. Configuration and database paths are currently resolved relative to the project root.
-
-## Gaia data utilities
-
-Download Gaia DR3 source IDs, coordinates, and G-band magnitudes up to a magnitude limit:
-
-```sh
-lua astrodiagramma/utils/download_gaia.lua 14.0 bright_sources.csv
-```
-
-The script submits an asynchronous query to the ESA Gaia Archive, waits for completion, and writes a CSV. The archive may limit the number of returned rows.
-
-Import the CSV into a SQLite database:
-
-```sh
-lua astrodiagramma/utils/csv_to_sqlite.lua bright_sources.csv bright_sources.db
-```
-
-The resulting database has a `gaia_sources` table with columns `source_id` (`INTEGER PRIMARY KEY`), `ra` (`REAL`), `dec` (`REAL`), and `phot_g_mean_mag` (`REAL`). It also creates an index on magnitude. Re-running the importer replaces the table rows with the CSV contents. The import utility requires an input CSV path without spaces.
-
-For example, inspect the brightest rows with:
-
-```sh
-sqlite3 bright_sources.db \
-  'SELECT source_id, ra, dec, phot_g_mean_mag FROM gaia_sources ORDER BY phot_g_mean_mag LIMIT 10;'
-```
+Use `--out catalog.sqlite` to produce SQLite instead. The script replaces an existing SQLite output file. Local source paths can be supplied with `--ngc`, `--addendum`, and `--hyg`; run `python3 dpy.py --help` for the full options. Generating a catalog requires access to the source data and may take time.
 
 ## Project layout
 
-- `astrodiagramma/app.lua` — command-line application entry point.
-- `astrodiagramma/units.lua` and `astrodiagramma/calculations.lua` — unit conversions and astronomy calculations.
-- `astrodiagramma/ouranos.lua`, `astrodiagramma/somatouranos.lua`, and `astrodiagramma/zenith.lua` — sky, body, and zenith models.
-- `astrodiagramma/gaiadb.lua` — SQLite database wrapper using `lsqlite3`.
-- `astrodiagramma/cio.lua` — JSON and file I/O helpers using `dkjson`.
-- `astrodiagramma/configs/` — application and user settings.
-- `astrodiagramma/database/` — local Gaia database.
-- `astrodiagramma/utils/` — Gaia download and CSV import scripts.
-- `notes/` — learning examples and chapter notes.
+- `electron.cjs` — desktop window, filesystem operations, and network requests.
+- `preload.cjs` — bridge between the page and Electron's main process.
+- `index.html`, `templates/`, and `styles/` — interface markup and styling.
+- `scripts/` — setup, user state, canvas, catalog, and weather code.
+- `resources/configs/` — development settings.
+- `resources/database/` — celestial catalog and generated weather forecast.
+- `resources/assets/` — weather icons.
+- `dpy.py` — OpenNGC and HYG catalog builder.
 
-## Ignore for now, but may become something later
-There is now raylib code to show the stars given a telescope data. This was partially generated with AI, so I don't trust it yet and I have not connected it yet with a client. The plan is to use a simple TCP connection so the Lua app acts like the "frontend" and the raylib app acts like the a UI view "backend".
+## License
 
-## To do
-
-- Create a FITS viewer that loads images quickly, switches files without reopening the application, and remembers sessions.
-
-## Gaia data acknowledgment
-
-If you use Gaia DR3 data in research, acknowledge it as follows:
-
-> This work has made use of data from the European Space Agency (ESA) mission Gaia (https://www.cosmos.esa.int/gaia), processed by the Gaia Data Processing and Analysis Consortium (DPAC, https://www.cosmos.esa.int/web/gaia/dpac/consortium). Funding for the DPAC has been provided by national institutions, in particular the institutions participating in the Gaia Multilateral Agreement.
-
-Research using Gaia DR3 should also cite the Gaia mission paper and the Gaia DR3 release paper. See the [official Gaia DR3 credit and citation instructions](https://gea.esac.esa.int/archive/documentation/GDR3/Miscellaneous/sec_credit_and_citation_instructions/) for recommended citations and additional references relevant to your work.
+The project is licensed under the [MIT License](LICENSE). Consult the original data providers for the terms and attribution requirements of their datasets.

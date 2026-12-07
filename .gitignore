@@ -1,2 +1,25 @@
-Limer/
+# Dependencies and local tooling
+node_modules/
 .luarocks/
+.vscode/
+
+# Operating system and editor files
+.DS_Store
+*.swp
+
+# Generated forecasts, catalogs, and packaging output
+resources/database/weather_forecast.json
+catalog.sqlite
+catalog.db
+dist/
+out/
+
+# Local logs and environment configuration
+*.log
+.env
+.env.*
+!.env.example
+
+# Python cache
+__pycache__/
+*.py[cod]
