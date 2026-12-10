@@ -1,4 +1,5 @@
 const { app, BrowserWindow, ipcMain } = require('electron');
+const SunCalc = require('suncalc');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 
@@ -13,21 +14,39 @@ function createWindow() {
     });
 
     win.loadFile(path.join(__dirname, 'index.html'));
+    win.webContents.openDevTools();
 }
 
 app.whenReady().then(() => {
     const dataDir = app.getPath('userData');
     const defaultsFile = path.join(__dirname, 'resources', 'configs', 'user_state.json');
     const defaultsDB = path.join(__dirname, 'resources', 'database', 'sky_mag12.json');
-    const weatherFile = app.isPackaged
-        ? path.join(dataDir, 'weather_forecast.json')
-        : path.join(__dirname, 'resources', 'database', 'weather_forecast.json');
+    const weatherFile = app.isPackaged ? path.join(dataDir, 'weather_forecast.json') : path.join(__dirname, 'resources', 'database', 'weather_forecast.json');
     const weatherSymbolsLocation = app.isPackaged ? dataDir : path.join(__dirname, 'resources', 'assets');
 
     // During development, keep the editable project file as the source of truth.
     // Packaged apps use a writable user-data file instead of the app bundle.
     const settingsFile = app.isPackaged ? path.join(dataDir, 'user_state.json') : defaultsFile;
     const databaseFile = app.isPackaged ? path.join(dataDir, 'sky_mag12.json') : defaultsDB;
+
+    ipcMain.handle('moonPosition:get', async (_event, date, lat, lng) => {
+        try {
+            return await SunCalc.getMoonPosition(date, lat, lng);
+        } catch (error) {
+            console.log('Error loading moon alt and az.');
+            return null;
+        }
+    });
+
+    ipcMain.handle('suntime:get', async (_event, date, lat, lng) => {
+        try {
+            const times = SunCalc.getTimes(date, lat, lng);
+            return { sunrise: times.sunrise, sunset: times.sunset };
+        } catch (error) {
+            console.log(`Error loading sun times.`);
+            return null;
+        }
+    });
 
     ipcMain.handle('settings:load', async () => {
         try {

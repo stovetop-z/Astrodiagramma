@@ -1,6 +1,8 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('api', {
+    getMooonPosition
+    getSunTimes: (latitude, longitude) => ipcRenderer.invoke('suntime:get', latitude, longitude),
     loadSettings: () => ipcRenderer.invoke('settings:load'),
     lookupLocation: () => ipcRenderer.invoke('location:lookup'),
     loadWeatherSymbol: (fname) => ipcRenderer.invoke('weather-symbol:load', fname),

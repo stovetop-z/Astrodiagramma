@@ -1,10 +1,10 @@
 {
   "name": "Steven",
   "exists": true,
-  "username": "stovetop",
+  "username": "dfjkb",
   "userCoordinates": {
-    "latitude": 36.24943009250248,
-    "longitude": -115.3013764653
+    "latitude": 37,
+    "longitude": -122
   },
   "database": "resources/database/sky_mag12.json",
   "fovRadius": 45

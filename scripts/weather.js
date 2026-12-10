@@ -1,21 +1,45 @@
-// Shared in-memory forecast for other modules to read.
-export const weather = {
-    forecast: null,
-    loading: false,
-    error: null,
-};
-
 export async function getWeather(latitude, longitude) {
-    weather.loading = true;
-    weather.error = null;
+    let loading = true;
+    let forecast = null;
+    let error = null;
     try {
-        const forecast = await window.api.fetchWeather(latitude, longitude);
-        weather.forecast = forecast;
+        forecast = await window.api.fetchWeather(latitude, longitude);
         return forecast;
-    } catch (error) {
-        weather.error = error.message;
-        throw error;
+    } catch (err) {
+        error = err.message;
+        throw err;
     } finally {
-        weather.loading = false;
+        loading = false;
     }
+}
+
+async function queryDaily(daily) {
+    const periods = daily.periods;
+    const elevation = daily.elevation.value;
+
+    periods.forEach(element => {
+        const isDayTime = element.isDayTime;
+        const startTime = element.startTime.match("([0-9]+(:[0-9]+)+)");
+        const endTime = element.endTime.match("([0-9]+(:[0-9]+)+)");
+        const temperature = element.temperature;
+        const windSpeed = element.windSpeed;
+        const windDir = element.windDirection;
+        const probabilityOfPrecipitation = element.probabilityOfPrecipitation.value;
+        const shortForecast = element.shortForecast;
+        const icon = element.icon;
+    });
+}
+
+async function queryHourly(hourly) {
+    const periods = hourly.periods;
+}
+
+export async function queryForecast(forecast) {
+    forecast.forEach(element => {
+        switch (element.key) {
+            case "daily": queryDaily(element.daily); break;
+            case "hourly": queryHourly(element.hourly); break;
+            default: console.log(element.key); break;
+        }
+    });
 }

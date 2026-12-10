@@ -1,6 +1,6 @@
 export const ouranos = {
     somas: await window.api.loadSomas(),
-    somasInFOV: null,
+    somasInFOV: {},
     fovRadius: 45,
     zenith: null,
 
@@ -14,12 +14,9 @@ export const ouranos = {
 
     queryFOV(magnitude) {
         // latitude = -90 to 90, longitude = -180 to 180
-        for(const [key, value] of Object.entries(this.somas)) {
-            const ra = 0.0;
-            const decl = 0.0;
-            if(key == 'ra_deg') ra = parseFloat(value);
-            if(key == 'decl_deg') decl = parseFloat(value);
-         }
+        this.somas.forEach(soma => {
+            
+        });
     }
 };
 

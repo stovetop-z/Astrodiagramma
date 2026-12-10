@@ -1,12 +1,11 @@
 import { resizeCanvas } from './ouranos.js';
 import { user } from './user.js';
 import { getWeather } from './weather.js';
+import { getSunTimes } from './sun.js';
 
 const container = document.getElementById('body');
 
-async function showMain(user) {
-    getWeather(user.coordinates.latitude, user.coordinates.longitude)
-        .catch((error) => console.error('Failed to load weather:', error));
+async function showMain() {
     const [body, ouranos, snapshot] = await Promise.all([
         window.api.loadBody(), window.api.loadOuranos(), window.api.loadUserSnapshot(),
     ]);
@@ -26,6 +25,11 @@ async function showMain(user) {
     lon.textContent = `Longitude: ${user.coordinates.longitude}`;
     fR.textContent = `FOV Radius: ${user.fovRadius}`;
 
+    // Load date window
+    const dateWindow = document.getElementById("dates");
+
+    dateWindow.textContent = `Forecasting for ${user.d}`
+
     const canvas = document.getElementById('ouranos');
     const ctx = canvas.getContext('2d');
     const resize = () => resizeCanvas(canvas, ctx);
@@ -33,54 +37,68 @@ async function showMain(user) {
     window.addEventListener('resize', resize);
 }
 
-async function start() {
-    await user.setUser();
-    if (user.exists) {
-        if (user.coordinates.latitude === 0 && user.coordinates.longitude === 0) {
-            await user.loadLocation();
-            await user.saveUserSettings();
-        }
-        await showMain(user);
-        return;
-    }
-
-    container.innerHTML = await window.api.loadSetup();
-    const form = document.getElementById('setup');
-    const errorMessage = document.getElementById('setup-error');
-    form.addEventListener('submit', async (event) => {
-        event.preventDefault();
-        const button = form.querySelector('button[type="submit"]');
-        button.disabled = true;
-        errorMessage.textContent = '';
-        try {
-            const data = new FormData(form);
-            user.name = data.get('name').trim();
-            user.username = data.get('username').trim();
-            const latitude = data.get('latitude');
-            const longitude = data.get('longitude');
-            if ((latitude === '' && longitude === '') ||
-                (latitude !== '' && longitude !== '' && Number(latitude) === 0 && Number(longitude) === 0)) {
-                errorMessage.textContent = 'Estimating location from your IP address…';
-                await user.loadLocation();
-            } else if (latitude === '' || longitude === '') {
-                throw new Error('Enter both coordinates, or leave both blank for automatic location.');
-            } else {
-                user.coordinates = { latitude: Number(latitude), longitude: Number(longitude) };
+function firstTimeLogin(form) {
+    return new Promise(async (resolve) => {
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const button = document.querySelector('button[type=submit]');
+            button.disabled = true;
+            try {
+                resolve(new FormData(form));
+            } catch (error) {
+                user.exists = false;
+                button.disabled = false;
+                console.error('Failed to complete setup:', error);
             }
-            user.fovRadius = Number(data.get('fovRadius'));
-            user.exists = true;
-            await user.saveUserSettings();
-            await showMain(user);
-        } catch (error) {
-            user.exists = false;
-            errorMessage.textContent = `Could not complete setup: ${error.message}`;
-            button.disabled = false;
-            console.error('Failed to complete setup:', error);
-        }
+        }, {once: true});
     });
 }
 
-start().catch((error) => {
-    console.error('Failed to start app:', error);
-    container.textContent = `Failed to start app: ${error.message}`;
+function init() {
+    user.setUser(); // pause
+    console.log(`Init: user exists = ${user.exists}`);
+}
+
+async function main() {
+    console.log(`Main: user exists: ${user.exists}`);
+    if (user.exists === false) {
+        // Load setup page
+        container.innerHTML = await window.api.loadSetup();
+        const errorMessage = document.getElementById('setup-error');
+        const form = document.getElementById('setup');
+
+        // Get form data after awaiting Promise
+        const data = await firstTimeLogin(form);
+
+        // After getting data, update user information/settings
+        user.name = data.get('name').trim();
+        user.username = data.get('username').trim();
+        const latitude = data.get('latitude');
+        const longitude = data.get('longitude');
+        if ((latitude === '' && longitude === '') ||
+            (latitude !== '' && longitude !== '' && Number(latitude) === 0 && Number(longitude) === 0)) {
+            errorMessage.textContent = 'Detecting location… Please allow location access if prompted.';
+            await user.loadLocation();
+        } else if (latitude === '' || longitude === '') {
+            throw new Error('Enter both coordinates, or leave both blank for automatic location.');
+        } else {
+            user.coordinates = { latitude: Number(latitude), longitude: Number(longitude) };
+        }
+        user.fovRadius = Number(data.get('fovRadius'));
+        user.exists = true;
+
+        // Save to JSON
+        await user.saveUserSettings();  
+    } 
+
+    // Main page
+    let weather_forecast = await getWeather(user.coordinates.latitude, user.coordinates.longitude);
+    console.log(weather_forecast);
+    await showMain();
+}
+
+init();
+main().catch((error) => {
+    console.log(`Failed to start app.`);
+    throw new Error(error);
 });
